@@ -1,5 +1,21 @@
 # 更新日志
 
+## v0.6.7.3 - 2026-12-03
+
+### 中文
+
+- 修复手动导入 VLESS Reality 链接时丢失 `support-x25519mlkem768` 选项的问题。有效值会写入 Mihomo 的 `reality-opts`，用于兼容新版 Xray 服务端（[#27](https://github.com/scoltzero/msf/pull/27)）。
+- 中英文 FAQ 补充 Proxmox VE 的 Debian LXC 在 DNS 留空时出现「本机转发回路存在阻断」的排查和配置方法。
+- 中英文 README 添加 macOS 开源归档工具 ProZip 的项目介绍（[#28](https://github.com/scoltzero/msf/pull/28)）。
+- macOS 菜单栏 App 继续以未签名 Beta 提供。首次启动请右键选择「打开」，或在「系统设置 → 隐私与安全性」中手动允许。
+
+### English
+
+- Preserve valid `support-x25519mlkem768` values in Mihomo `reality-opts` when manually importing VLESS Reality links, improving compatibility with newer Xray servers ([#27](https://github.com/scoltzero/msf/pull/27)).
+- Document how to resolve the blocked local forwarding loop diagnostic on Proxmox VE Debian LXC containers with blank DNS settings in the Chinese and English FAQs.
+- Introduce ProZip, an open-source macOS archive manager, in both READMEs ([#28](https://github.com/scoltzero/msf/pull/28)).
+- The macOS menu bar app remains an unsigned beta. On first launch, right-click the app and choose Open, or allow it in System Settings → Privacy & Security.
+
 ## v0.6.7.2 - 2026-11-03
 
 ### 中文

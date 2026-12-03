@@ -6,7 +6,7 @@ const styles = readFileSync(new URL("../../app/login/login.css", import.meta.url
 
 describe("versioned login announcement", () => {
   it("separates session close from permanent dismissal", () => {
-    expect(page).toContain('LOGIN_ANNOUNCEMENT_ID = "2026-11-v0.6.7.2-proxy-upstreams"');
+    expect(page).toContain('LOGIN_ANNOUNCEMENT_ID = "2026-12-v0.6.7.3-vless-reality"');
     expect(page).toContain("window.sessionStorage.setItem(LOGIN_ANNOUNCEMENT_SESSION_KEY, \"1\")");
     expect(page).toContain("window.localStorage.setItem(LOGIN_ANNOUNCEMENT_HIDDEN_KEY, \"1\")");
     expect(page).toContain("不再显示");
@@ -16,12 +16,11 @@ describe("versioned login announcement", () => {
   });
 
   it("contains the requested release notes and responsive bubble layout", () => {
-    expect(page).toContain("v0.6.7.2：代理与上游管理改进");
-    expect(page).toContain("供应商与测速配置");
-    expect(page).toContain("Secret 复制与订阅更新");
-    expect(page).toContain("更新全部订阅");
-    expect(page).toContain("MosDNS 上游排序");
-    expect(page).toContain("上游列表顺序不代表主备优先级");
+    expect(page).toContain("v0.6.7.3 VLESS Reality 导入修复");
+    expect(page).toContain("兼容新版 Xray 服务端");
+    expect(page).toContain("保留有效的 ML-KEM 选项");
+    expect(page).toContain("PVE 容器 DNS 排查");
+    expect(page).toContain("https://github.com/scoltzero/msf/releases/tag/v0.6.7.3");
     expect(page).toContain("升级提示");
     expect(styles).toContain(".msf-login-announcement");
     expect(styles).toContain("position: fixed");
@@ -33,16 +32,14 @@ describe("versioned login announcement", () => {
 
   it("pairs the new announcement with a bilingual versioned changelog", () => {
     const changelog = readFileSync(new URL("../../../../CHANGELOG.md", import.meta.url), "utf8");
-    const release = changelog.split("## v0.6.7.2 - 2026-11-03")[1]?.split("\n## v")[0];
+    const release = changelog.split("## v0.6.7.3 - 2026-12-03")[1]?.split("\n## v")[0];
     expect(release).toBeTruthy();
     expect(release).toContain("### 中文");
     expect(release).toContain("### English");
-    expect(release).toContain("Fix [#22]");
-    expect(release).toContain("Update all subscriptions");
-    expect(release).toContain("within-group MosDNS upstream ordering");
-    expect(release).toContain("This release does not change the MosDNS core");
-    expect(release).toContain("复制");
-    expect(release).toContain("排序");
-    expect(page).not.toContain("2026-10-v0.6.7.1-dns-safe-mode");
+    expect(release).toContain("support-x25519mlkem768");
+    expect(release).toContain("Debian LXC");
+    expect(release).toContain("ProZip");
+    expect(release).toContain("未签名 Beta");
+    expect(release).toContain("unsigned beta");
   });
 });

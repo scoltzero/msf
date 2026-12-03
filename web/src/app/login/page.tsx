@@ -61,7 +61,7 @@ function readLoginWavePalette(root: HTMLElement): LoginWavePalette {
   };
 }
 
-const LOGIN_ANNOUNCEMENT_ID = "2026-11-v0.6.7.2-proxy-upstreams";
+const LOGIN_ANNOUNCEMENT_ID = "2026-12-v0.6.7.3-vless-reality";
 const LOGIN_ANNOUNCEMENT_HIDDEN_KEY = `msf-login-announcement:${LOGIN_ANNOUNCEMENT_ID}:hidden`;
 const LOGIN_ANNOUNCEMENT_SESSION_KEY = `msf-login-announcement:${LOGIN_ANNOUNCEMENT_ID}:session`;
 
@@ -235,32 +235,28 @@ export default function LoginPage() {
             <span className="msf-login-announcement-icon" aria-hidden="true"><Megaphone /></span>
             <div>
               <p>本次更新</p>
-              <h2 id="login-announcement-title">v0.6.7.2：代理与上游管理改进</h2>
+              <h2 id="login-announcement-title">v0.6.7.3 VLESS Reality 导入修复</h2>
             </div>
           </div>
 
           <ol className="msf-login-announcement-features">
             <li>
-              <strong>供应商与测速配置</strong>
-              <span>保留供应商原有测速配置，支持全局覆盖和策略组单独设置；不同网址的测速结果分别保存。</span>
+              <strong>兼容新版 Xray 服务端</strong>
+              <span>手动导入 VLESS Reality 链接时，Mihomo 配置会保留有效的 ML-KEM 选项。</span>
             </li>
             <li>
-              <strong>Secret 复制与订阅更新</strong>
-              <span>局域网 HTTP 页面也能复制生效的 Secret；供应商页面新增“更新全部订阅”。</span>
-            </li>
-            <li>
-              <strong>MosDNS 上游排序</strong>
-              <span>支持拖动和上下箭头排序，自动保存；点击“保存并重启”应用。</span>
+              <strong>PVE 容器 DNS 排查</strong>
+              <span>FAQ 补充了 Debian LXC 在 DNS 留空时出现本机转发回路告警的处理方法。</span>
             </li>
           </ol>
 
           <p className="msf-login-announcement-note">
             <strong>升级提示</strong>
-            上游列表顺序不代表主备优先级；本版本不修改 MosDNS 内核和 DNS 解析策略。
+            如果此前导入的节点缺少 ML-KEM 选项，可以在升级后重新导入原链接。
           </p>
 
           <div className="msf-login-announcement-actions">
-            <a href="https://github.com/scoltzero/msf" target="_blank" rel="noreferrer">前往 GitHub</a>
+            <a href="https://github.com/scoltzero/msf/releases/tag/v0.6.7.3" target="_blank" rel="noreferrer">查看完整更新</a>
             <button type="button" onClick={hideAnnouncementPermanently}>不再显示</button>
           </div>
         </aside>
