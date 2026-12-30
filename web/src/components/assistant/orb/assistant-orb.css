@@ -13,7 +13,7 @@
   isolation: isolate;
   cursor: pointer;
   touch-action: none;
-  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+  transition: transform 180ms ease-out;
 }
 
 .assistant-orb--positioned {
@@ -75,37 +75,18 @@
   overflow: hidden;
   background-image:
     url("../../../assets/assistant/ler-sent001-orb-poster.png"),
-    radial-gradient(circle at 34% 26%, rgb(255 255 255 / 0.92), transparent 15%),
-    radial-gradient(circle at 62% 72%, color-mix(in srgb, var(--orb-accent) 75%, transparent), transparent 62%);
+    radial-gradient(circle at 34% 26%, rgb(255 255 255 / 0.9), transparent 22%),
+    radial-gradient(circle at 62% 72%, color-mix(in srgb, var(--orb-accent) 72%, transparent), transparent 64%);
   background-position: center, center, center;
   background-size: cover, auto, auto;
   background-blend-mode: screen, screen, normal;
-  background-color: color-mix(in srgb, var(--orb-accent) 46%, var(--gary-glass-fill-strong));
-  -webkit-backdrop-filter: blur(10px) saturate(1.6);
-  backdrop-filter: blur(10px) saturate(1.6);
+  background-color: color-mix(in srgb, var(--orb-accent) 44%, var(--gary-glass-fill-strong));
+  animation: assistant-orb-breathe 5.6s ease-in-out infinite alternate;
 }
 
 .assistant-orb__fallback::before,
 .assistant-orb__fallback::after {
-  content: "";
-  position: absolute;
-  inset: -24%;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.assistant-orb__fallback::before {
-  background: radial-gradient(ellipse at 24% 54%, color-mix(in srgb, var(--orb-accent) 88%, transparent), transparent 50%), radial-gradient(ellipse at 76% 38%, color-mix(in srgb, var(--orb-secondary) 74%, transparent), transparent 46%);
-  filter: blur(8px);
-  opacity: 0.45;
-  animation: assistant-orb-fluid 7s ease-in-out infinite alternate;
-}
-
-.assistant-orb__fallback::after {
-  inset: 4%;
-  background: radial-gradient(ellipse at 31% 18%, rgb(255 255 255 / 0.75), transparent 18%), linear-gradient(132deg, transparent 38%, rgb(255 255 255 / 0.24) 48%, transparent 61%);
-  mix-blend-mode: screen;
-  opacity: 0.78;
+  content: none;
 }
 
 .assistant-orb__edge {
@@ -140,9 +121,9 @@
   --orb-secondary: oklch(73% 0.16 350);
 }
 
-@keyframes assistant-orb-fluid {
-  from { transform: translate3d(-8%, 4%, 0) rotate(-8deg) scale(1.02); }
-  to { transform: translate3d(8%, -6%, 0) rotate(8deg) scale(1.08); }
+@keyframes assistant-orb-breathe {
+  from { transform: scale(1); }
+  to { transform: scale(1.035); }
 }
 
 .assistant-orb--thinking .assistant-orb__edge,
@@ -166,7 +147,7 @@
     transition: none;
   }
 
-  .assistant-orb__fallback::before {
+  .assistant-orb__fallback {
     animation: none;
   }
 }

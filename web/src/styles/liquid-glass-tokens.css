@@ -44,9 +44,9 @@
   --gary-frost-light: rgba(255, 255, 255, 0.22);
   --gary-frost-dark: rgba(20, 24, 28, 0.10);
 
-  --gary-blur-ultrathin: 20px;
-  --gary-blur-regular: 22px;
-  --gary-blur-thick: 28px;
+  --gary-blur-ultrathin: 10px;
+  --gary-blur-regular: 12px;
+  --gary-blur-thick: 14px;
   --gary-saturate: 108%;
   --gary-contrast: 1.03;
   --gary-radius-card: 28px;
@@ -112,9 +112,9 @@
 
 @media (max-width: 767px) {
   :root {
-    --gary-blur-ultrathin: 18px;
-    --gary-blur-regular: 18px;
-    --gary-blur-thick: 22px;
+    --gary-blur-ultrathin: 8px;
+    --gary-blur-regular: 10px;
+    --gary-blur-thick: 12px;
     --gary-radius-card: 24px;
   }
 }

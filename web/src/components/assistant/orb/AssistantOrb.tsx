@@ -5,11 +5,14 @@ import "./assistant-orb.css";
 
 interface AssistantOrbProps {
   state?: OrbRenderState;
+  active?: boolean;
   onClick?: () => void;
   disabled?: boolean;
 }
 
-export function AssistantOrb({ state = "idle", onClick, disabled = false }: AssistantOrbProps) {
+const ORB_SLEEP_GRACE_MS = 2500;
+
+export function AssistantOrb({ state = "idle", active = false, onClick, disabled = false }: AssistantOrbProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<OrbRenderer | null>(null);
   const orbRef = useRef<HTMLButtonElement | null>(null);
@@ -18,6 +21,20 @@ export function AssistantOrb({ state = "idle", onClick, disabled = false }: Assi
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
   const [dockedSide, setDockedSide] = useState<"left" | "right" | null>(null);
   const [rendererBackend, setRendererBackend] = useState<OrbRendererBackend | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [awake, setAwake] = useState(false);
+
+  const shouldRender = !disabled && (active || hovered || dragging || state !== "idle");
+
+  useEffect(() => {
+    if (shouldRender) {
+      setAwake(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setAwake(false), ORB_SLEEP_GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, [shouldRender]);
 
   const getBounds = () => {
     const size = 72;
@@ -61,12 +78,16 @@ export function AssistantOrb({ state = "idle", onClick, disabled = false }: Assi
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || disabled) return;
+    if (!canvas || disabled || !awake) {
+      setRendererBackend(null);
+      return;
+    }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setRendererBackend(null);
       return;
     }
     const renderer = new OrbRenderer(canvas);
+    renderer.setState(state);
     rendererRef.current = renderer;
     let disposed = false;
     const observer = new ResizeObserver(() => renderer.resize());
@@ -85,7 +106,7 @@ export function AssistantOrb({ state = "idle", onClick, disabled = false }: Assi
       renderer.destroy();
       rendererRef.current = null;
     };
-  }, [disabled]);
+  }, [disabled, awake]);
 
   useEffect(() => {
     rendererRef.current?.setState(state);
@@ -104,6 +125,7 @@ export function AssistantOrb({ state = "idle", onClick, disabled = false }: Assi
       originY: origin.y,
       moved: false,
     };
+    setDragging(true);
     element.setPointerCapture?.(event.pointerId);
     element.style.right = "auto";
     element.style.bottom = "auto";
@@ -152,6 +174,7 @@ export function AssistantOrb({ state = "idle", onClick, disabled = false }: Assi
     element.classList.remove("assistant-orb--dragging");
     suppressClickRef.current = drag.moved;
     dragRef.current = null;
+    setDragging(false);
   };
 
   const handleClick = () => {
@@ -170,6 +193,8 @@ export function AssistantOrb({ state = "idle", onClick, disabled = false }: Assi
       data-renderer={rendererBackend || "fallback"}
       style={position ? { left: `${position.x}px`, top: `${position.y}px` } : undefined}
       onClick={handleClick}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

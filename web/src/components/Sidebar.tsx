@@ -168,7 +168,6 @@ export function Sidebar({ hidden = false }: { hidden?: boolean }) {
     >
       <GlassSurface
         material="ultrathin"
-        refractive
         className="gary-sidebar-surface max-h-[calc(100dvh-5.75rem)] w-full"
       >
         <div className="flex max-h-[calc(100dvh-5.75rem)] flex-col">

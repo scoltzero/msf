@@ -832,7 +832,7 @@ function SetupDownloadView({
         zoom={1}
         height={5.5}
         fogDepth={48}
-        detail="medium"
+        detail="low"
         brightness={1}
         opacity={1}
         mouseInteraction={false}
@@ -841,9 +841,10 @@ function SetupDownloadView({
         saturation={darkWaves ? 0.9 : 1.062}
         contrast={darkWaves ? 1.24 : 1.32}
         postBrightness={darkWaves ? 0.9 : 1}
-        maxRenderPixels={2_300_000}
-        maxDpr={1.5}
-        powerPreference="high-performance"
+        maxRenderPixels={920_000}
+        maxDpr={1}
+        maxFps={30}
+        powerPreference="low-power"
       />
       <div role="status" aria-live="polite" aria-atomic="false" className="gary-public-card relative z-[1] my-auto w-full max-w-md p-5 sm:p-6">
         <div className="mb-8 text-center">
@@ -1414,7 +1415,6 @@ export function SetupPage() {
   return (
     <div className="gary-public-page msf-setup-page text-foreground">
       <GradientWaves
-        key={isDark ? "setup-dark" : "setup-light"}
         className="msf-setup-gradient-waves"
         horizonColor={wavePalette.horizon}
         waveColor={wavePalette.wave}
@@ -1429,7 +1429,7 @@ export function SetupPage() {
         zoom={1}
         height={5.5}
         fogDepth={48}
-        detail="medium"
+        detail="low"
         brightness={1}
         opacity={1}
         mouseInteraction={false}
@@ -1438,9 +1438,10 @@ export function SetupPage() {
         saturation={isDark ? 0.9 : 1.062}
         contrast={isDark ? 1.24 : 1.32}
         postBrightness={isDark ? 0.9 : 1}
-        maxRenderPixels={2_300_000}
-        maxDpr={1.5}
-        powerPreference="high-performance"
+        maxRenderPixels={920_000}
+        maxDpr={1}
+        maxFps={30}
+        powerPreference="low-power"
       />
       <div className="fixed right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-40 flex items-center gap-1 rounded-[16px] border border-border/60 bg-background/55 p-1 text-muted-foreground shadow-sm backdrop-blur-xl sm:right-8 sm:top-6">
         <div className="relative">

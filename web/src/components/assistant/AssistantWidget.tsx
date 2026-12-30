@@ -45,7 +45,7 @@ export function AssistantWidget() {
 
   return (
     <>
-      {orbEnabled ? <AssistantOrb state={state} onClick={() => setOpen(true)} /> : null}
+      {orbEnabled ? <AssistantOrb state={state} active={open} onClick={() => setOpen(true)} /> : null}
       <AssistantPanel open={open} onClose={() => setOpen(false)} onStateChange={handleStateChange} />
     </>
   );

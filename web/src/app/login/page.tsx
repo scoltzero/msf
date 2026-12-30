@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 
 import { LoginLogoShowcase } from "@/components/login/LoginLogoShowcase";
-import { GlassFilterDefs } from "@/components/liquid-glass/GlassFilterDefs";
 import { SceneBackdrop } from "@/components/liquid-glass/SceneBackdrop";
 import GlassSurface from "@/components/react-bits/GlassSurface";
 import GradientWaves from "@/components/react-bits/GradientWaves";
@@ -182,7 +181,6 @@ export default function LoginPage() {
         <SceneBackdrop />
       ) : (
         <GradientWaves
-          key={`${skinMode}-${isDarkTheme ? "dark" : "light"}-${qualityMode}`}
           className="msf-login-gradient-waves"
           horizonColor={wavePalette.horizon}
           waveColor={wavePalette.wave}
@@ -200,16 +198,19 @@ export default function LoginPage() {
           detail={qualityProfile.detail}
           brightness={1}
           opacity={1}
+          saturation={isDarkTheme ? 0.9 : 1.062}
+          contrast={isDarkTheme ? 1.24 : 1.32}
+          postBrightness={isDarkTheme ? 0.9 : 1}
           mouseInteraction={sceneMode === "dynamic" && qualityMode === "full"}
           parallaxStrength={qualityMode === "full" ? 0.28 : 0}
-          grain={qualityMode === "full"}
-          grainIntensity={0.015}
+          grain={false}
+          grainIntensity={0}
           maxRenderPixels={qualityProfile.pixels}
           maxDpr={qualityProfile.dpr}
-          powerPreference="high-performance"
+          maxFps={qualityProfile.fps}
+          powerPreference="low-power"
         />
       )}
-      <GlassFilterDefs />
 
       <a className="msf-login-skip" href="#login-form">
         跳到登录表单
@@ -318,6 +319,7 @@ export default function LoginPage() {
             width="min(100%, 29rem)"
             height="auto"
             borderRadius={38}
+            disableDisplacement
             className="msf-login-card"
           >
             <div className="msf-login-mobile-logo">
@@ -387,20 +389,14 @@ export default function LoginPage() {
               ) : null}
 
               <button type="submit" disabled={busy} className="msf-login-submit">
-                <GlassSurface
-                  width="100%"
-                  height="3.45rem"
-                  borderRadius={15}
-                  saturation={1.14}
-                  className="msf-login-submit-glass"
-                >
+                <span className="msf-login-submit-glass">
                   {busy ? (
                     <Loader2 className="msf-login-spinner" aria-hidden="true" />
                   ) : (
                     <LogIn aria-hidden="true" />
                   )}
                   <span>{busy ? "登录中..." : "登录"}</span>
-                </GlassSurface>
+                </span>
               </button>
             </form>
 

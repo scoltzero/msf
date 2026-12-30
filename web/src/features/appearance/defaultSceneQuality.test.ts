@@ -19,6 +19,7 @@ describe("appearance initialization contract", () => {
     expect(waves).toContain("syncRef.current();");
     expect(waves).toContain("}, [powerPreference]);");
     expect(waves).not.toContain("}, [maxDpr, maxRenderPixels, powerPreference]);");
+    expect(login).not.toContain("<GradientWaves\n          key={");
   });
   it("defaults new browsers to dynamic balanced without overriding explicit quality", () => {
     expect(main).toContain('root.dataset.garyScene = savedScene === "static" || savedScene === "neutral" ? savedScene : "dynamic"');

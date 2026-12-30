@@ -9,47 +9,17 @@
   border: 1px solid var(--gary-edge-dim);
   border-radius: var(--gary-local-radius);
   background: var(--gary-local-fill);
-  box-shadow: var(--gary-local-shadow);
-  -webkit-backdrop-filter: blur(var(--gary-local-blur)) saturate(var(--gary-saturate)) contrast(var(--gary-contrast));
-  backdrop-filter: blur(var(--gary-local-blur)) saturate(var(--gary-saturate)) contrast(var(--gary-contrast));
+  box-shadow:
+    inset 0 1px 0 var(--gary-edge-highlight),
+    inset 0 -1px 0 var(--gary-edge-dim),
+    var(--gary-local-shadow);
+  -webkit-backdrop-filter: blur(var(--gary-local-blur)) saturate(var(--gary-saturate));
+  backdrop-filter: blur(var(--gary-local-blur)) saturate(var(--gary-saturate));
 }
 
-.gary-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  padding: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    var(--gary-highlight-angle),
-    var(--gary-edge-highlight) 0%,
-    var(--gary-edge-soft) 24%,
-    transparent 52%,
-    var(--gary-edge-dim) 82%,
-    var(--gary-edge-shadow) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0.78;
-}
-
+.gary-glass::before,
 .gary-glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    repeating-radial-gradient(circle at 28% 18%, var(--gary-frost-light) 0 0.32px, transparent 0.58px 3.1px),
-    repeating-radial-gradient(circle at 72% 74%, var(--gary-frost-dark) 0 0.28px, transparent 0.56px 3.4px);
-  background-size: 4px 4px, 5px 5px;
-  opacity: 0.12;
-  mix-blend-mode: soft-light;
+  content: none;
 }
 
 .gary-glass > * {
@@ -79,8 +49,8 @@
 }
 
 .gary-glass--refractive {
-  -webkit-backdrop-filter: url("#gary-edge-refraction") blur(var(--gary-local-blur)) saturate(var(--gary-saturate)) contrast(var(--gary-contrast));
-  backdrop-filter: url("#gary-edge-refraction") blur(var(--gary-local-blur)) saturate(var(--gary-saturate)) contrast(var(--gary-contrast));
+  -webkit-backdrop-filter: blur(var(--gary-local-blur)) saturate(var(--gary-saturate));
+  backdrop-filter: blur(var(--gary-local-blur)) saturate(var(--gary-saturate));
 }
 
 .gary-solid-plate {
@@ -150,10 +120,24 @@
   }
 }
 
+/* Option A balanced tier: keep mild blur on small floating chrome only; large content cards use translucent plates. */
 html[data-gary-quality="balanced"] {
-  --gary-blur-ultrathin: 16px;
-  --gary-blur-regular: 18px;
-  --gary-blur-thick: 22px;
+  --gary-blur-ultrathin: 8px;
+  --gary-blur-regular: 10px;
+  --gary-blur-thick: 12px;
+}
+
+html[data-gary-quality="balanced"] .gary-glass--thick,
+html[data-gary-quality="balanced"] .gary-glass--regular:not(.gary-segmented) {
+  background: var(--gary-plate-display-fill-regular);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-gary-quality="full"] {
+  --gary-blur-ultrathin: 10px;
+  --gary-blur-regular: 12px;
+  --gary-blur-thick: 14px;
 }
 
 /* Reduced quality keeps the three content layers distinct while raising their minimum alpha. */

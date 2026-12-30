@@ -205,7 +205,7 @@ export const createEarthRenderer = async (
   camera.position.set(3.7, 1.55, 3.2)
 
   const renderer = new THREE.WebGPURenderer({ alpha: true, antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.05
   renderer.domElement.className = 'h-full w-full cursor-grab active:cursor-grabbing'
@@ -257,7 +257,7 @@ export const createEarthRenderer = async (
   backgroundTexture.colorSpace = THREE.SRGBColorSpace
   dayTexture.colorSpace = THREE.SRGBColorSpace
   nightTexture.colorSpace = THREE.SRGBColorSpace
-  dayTexture.anisotropy = 8
+  dayTexture.anisotropy = 4
   nightTexture.anisotropy = 8
   surfaceTexture.anisotropy = 8
   scene.background = backgroundTexture
@@ -461,6 +461,12 @@ export const createEarthRenderer = async (
   let intersecting = true
   let pinnedEndpoint = false
   let pulseTime = 0
+  let interacting = false
+  let interactingUntil = 0
+  let pendingElapsed = 0
+  let lastRenderAt = 0
+  let activeFlowSegments = 0
+  const IDLE_FRAME_INTERVAL_MS = 1000 / 30
   const flowProgress = new Map<string, number>()
   let flowPositions = new Float32Array(0)
   let flowColors = new Float32Array(0)
@@ -574,6 +580,7 @@ export const createEarthRenderer = async (
       }
     }
 
+    activeFlowSegments = flowSegmentIndex
     flowGeometry.instanceCount = flowSegmentIndex
     flowGlow.visible = visualMode === 'space' && flowSegmentIndex > 0
     flows.visible = flowSegmentIndex > 0
@@ -585,13 +592,27 @@ export const createEarthRenderer = async (
     if (disposed) return
 
     const elapsed = clock.getDelta()
-    const delta = Math.min(0.05, elapsed)
+    const now = performance.now()
+    const isInteractive = interacting || now < interactingUntil
+    if (!isInteractive && !autoRotation && activeFlowSegments === 0) {
+      updateAnimationLoop()
+      return
+    }
+    pendingElapsed += elapsed
+    if (!isInteractive && lastRenderAt > 0 && now - lastRenderAt < IDLE_FRAME_INTERVAL_MS - 1) {
+      return
+    }
+    const stepElapsed = pendingElapsed
+    pendingElapsed = 0
+    lastRenderAt = now
+
+    const delta = Math.min(0.05, stepElapsed)
     if (autoRotation) earthGroup.rotation.y += delta * 0.025
     pulseTime += delta
     endpointPulse.value = 0.82 + Math.sin(pulseTime * 2.1) * 0.18
     if (visualMode === 'space') syncSunLight()
     controls.update(delta)
-    updateFlows(elapsed, true)
+    updateFlows(stepElapsed, true)
 
     render()
   }
@@ -604,11 +625,16 @@ export const createEarthRenderer = async (
 
     if (visualMode === 'space') updateSunForTime()
 
-    if (reducedMotion) {
+    const now = performance.now()
+    const isInteractive = interacting || now < interactingUntil
+    const needsLoop = !reducedMotion && (isInteractive || autoRotation || activeFlowSegments > 0)
+
+    if (!needsLoop) {
       controls.enableDamping = false
       render()
     } else {
       controls.enableDamping = true
+      pendingElapsed = 0
       clock.start()
       renderer.setAnimationLoop(animate)
     }
@@ -817,7 +843,7 @@ export const createEarthRenderer = async (
       if (route.download > 0) flowProgress.set(`${route.key}:download`, 0)
     }
     updateFlows(0, false)
-    if (reducedMotion) render()
+    updateAnimationLoop()
   }
 
   const hitTestEndpoint = (event: PointerEvent) => {
@@ -889,9 +915,20 @@ export const createEarthRenderer = async (
     if (reducedMotion) render()
   }, 60_000)
   const onControlsChange = () => {
-    if (reducedMotion) render()
+    if (reducedMotion || (!interacting && !autoRotation && activeFlowSegments === 0)) render()
+  }
+  const onControlsStart = () => {
+    interacting = true
+    interactingUntil = performance.now() + 1500
+    updateAnimationLoop()
+  }
+  const onControlsEnd = () => {
+    interacting = false
+    interactingUntil = performance.now() + 1500
   }
   controls.addEventListener('change', onControlsChange)
+  controls.addEventListener('start', onControlsStart)
+  controls.addEventListener('end', onControlsEnd)
   updateAnimationLoop()
 
   return {
@@ -927,6 +964,7 @@ export const createEarthRenderer = async (
     },
     setAutoRotation(enabled) {
       autoRotation = enabled
+      updateAnimationLoop()
     },
     setVisualMode(mode) {
       if (visualMode === mode) return
@@ -952,6 +990,8 @@ export const createEarthRenderer = async (
       renderer.domElement.removeEventListener('click', onClick)
       renderer.domElement.removeEventListener('pointerleave', onPointerLeave)
       controls.removeEventListener('change', onControlsChange)
+      controls.removeEventListener('start', onControlsStart)
+      controls.removeEventListener('end', onControlsEnd)
       controls.dispose()
       lineGeometry.dispose()
       lineGlowMaterial.dispose()

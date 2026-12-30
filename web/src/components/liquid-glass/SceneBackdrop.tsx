@@ -112,7 +112,8 @@ export function SceneBackdrop() {
           postBrightness={state.dark ? 0.9 : 1}
           maxRenderPixels={proxyDense ? qualityProfile.proxyPixels : qualityProfile.pixels}
           maxDpr={qualityProfile.dpr}
-          powerPreference="high-performance"
+          maxFps={qualityProfile.fps}
+          powerPreference="low-power"
         />
       )}
     </div>

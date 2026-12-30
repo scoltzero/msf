@@ -27,9 +27,9 @@ describe("Mihomo proxy scene performance profile", () => {
     expect(page).not.toContain("PROXY_SCROLL_IDLE_MS");
     expect(page).not.toContain("garyScrolling");
     expect(scene).toContain('state.performanceProfile === "proxy-dense"');
-    expect(quality).toContain("pixels: 2_300_000, proxyPixels: 1_200_000, dpr: 1.5");
-    expect(quality).toContain("pixels: 1_200_000, proxyPixels: 900_000, dpr: 1");
-    expect(quality).toContain("pixels: 650_000, proxyPixels: 500_000, dpr: 0.75");
+    expect(quality).toContain("pixels: 1_500_000, proxyPixels: 1_100_000, dpr: 1.25, fps: 45");
+    expect(quality).toContain("pixels: 920_000, proxyPixels: 720_000, dpr: 1, fps: 30");
+    expect(quality).toContain("pixels: 560_000, proxyPixels: 450_000, dpr: 0.75, fps: 24");
     expect(scene).toContain('const animated = state.scene === "dynamic" && !state.reducedMotion');
     expect(scene).toContain("speed={animated ? qualityProfile.speed : 0}");
     expect(scene).toContain("proxyDense ? qualityProfile.proxyPixels : qualityProfile.pixels");

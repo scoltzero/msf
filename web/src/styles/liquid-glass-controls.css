@@ -4,10 +4,10 @@
 .gary-segmented__item {
   transition:
     transform var(--gary-motion-fast) var(--gary-ease),
+    opacity var(--gary-motion-fast) var(--gary-ease),
     color var(--gary-motion-fast) var(--gary-ease),
     background-color var(--gary-motion-fast) var(--gary-ease),
-    border-color var(--gary-motion-fast) var(--gary-ease),
-    box-shadow var(--gary-motion) var(--gary-ease);
+    border-color var(--gary-motion-fast) var(--gary-ease);
 }
 
 .gary-icon-button,
@@ -217,7 +217,7 @@
   border-radius: var(--gary-radius-compact);
   background: color-mix(in srgb, var(--gary-solid-fill) 88%, transparent);
   box-shadow: inset 0 1px 2px color-mix(in srgb, var(--gary-edge-shadow) 20%, transparent);
-  transition: border-color var(--gary-motion-fast) var(--gary-ease), box-shadow var(--gary-motion-fast) var(--gary-ease);
+  transition: border-color var(--gary-motion-fast) var(--gary-ease);
 }
 
 .gary-field:focus,

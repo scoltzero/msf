@@ -12,7 +12,6 @@
   position: fixed;
   z-index: 0;
   opacity: 1;
-  filter: saturate(1.062) contrast(1.32);
 }
 
 .dark .msf-login-shell {
@@ -20,10 +19,6 @@
   --card-foreground: oklch(84% 0.006 240);
   --primary-foreground: oklch(92% 0.004 240);
   background: #0d0f11;
-}
-
-.dark .msf-login-gradient-waves {
-  filter: saturate(0.9) contrast(1.24) brightness(0.9);
 }
 
 .msf-login-skip {
@@ -332,12 +327,16 @@
 
 .msf-orbit-mark__aura {
   position: absolute;
-  inset: 18%;
+  inset: 0;
   z-index: -2;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--primary) 20%, transparent);
-  filter: blur(2.8rem);
-  opacity: 0.72;
+  background: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--primary) 26%, transparent) 0%,
+    color-mix(in srgb, var(--primary) 12%, transparent) 38%,
+    transparent 70%
+  );
+  opacity: 0.85;
   animation: msf-orbit-breathe 5.8s ease-in-out infinite alternate;
 }
 
@@ -707,29 +706,29 @@
   box-shadow: none;
   font-size: 0.92rem;
   font-weight: 650;
-  transition:
-    transform var(--gary-motion-fast) var(--gary-ease),
-    filter var(--gary-motion-fast) var(--gary-ease),
-    box-shadow var(--gary-motion-fast) var(--gary-ease);
+  transition: transform var(--gary-motion-fast) var(--gary-ease);
 }
 
 .msf-login-submit-glass {
+  display: inline-flex;
   width: 100%;
   min-height: 3.45rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid color-mix(in srgb, white 28%, var(--primary));
+  border-radius: 15px;
   color: var(--primary-foreground);
   background: linear-gradient(
     145deg,
-    color-mix(in srgb, var(--primary) 64%, transparent),
-    color-mix(in srgb, var(--primary) 42%, transparent)
+    color-mix(in srgb, var(--primary) 72%, transparent),
+    color-mix(in srgb, var(--primary) 50%, transparent)
   );
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, white 52%, transparent),
     inset 0 -1px 0 color-mix(in srgb, var(--primary) 44%, transparent),
-    0 0.9rem 2rem color-mix(in srgb, var(--primary) 20%, transparent);
-}
-
-.msf-login-submit-glass > .glass-surface__content {
-  gap: 0.55rem;
+    0 0.75rem 1.8rem color-mix(in srgb, var(--primary) 20%, transparent);
+  transition: opacity var(--gary-motion-fast) var(--gary-ease), background-color var(--gary-motion-fast) var(--gary-ease);
 }
 
 .msf-login-submit:hover:not(:disabled) {
@@ -737,11 +736,11 @@
 }
 
 .msf-login-submit:hover:not(:disabled) .msf-login-submit-glass {
-  filter: brightness(1.08);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 62%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--primary) 50%, transparent),
-    0 1.1rem 2.3rem color-mix(in srgb, var(--primary) 26%, transparent);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--primary) 82%, transparent),
+    color-mix(in srgb, var(--primary) 58%, transparent)
+  );
 }
 
 .msf-login-submit:active:not(:disabled) {
