@@ -1,5 +1,25 @@
 # 更新日志
 
+## v0.7.0 - 2026-12-30
+
+### 中文
+
+- 使用 Three.js 重构前端渲染管线：波浪背景改为不透明 Early-Z 3D 网格，在保持波浪清晰度的同时大幅提升帧率；AI 助手悬浮球改为默认静态低功耗展示、悬停或交互时按需唤醒轻量 Fresnel 着色球体。
+- 简化毛玻璃材质与按钮阴影过渡，优化 Earth 地球在空闲时的帧率控制，拆分为独立的 `three-core` / `three-earth` 构建分包，并移除未使用的 `ogl` 依赖和重复的波浪 Worker。
+- 后端新增常驻 1 秒采样内存环形缓冲（保留 360 秒，零磁盘写入），覆盖仪表盘（系统 CPU/内存、主机速率、Mihomo 流量、MosDNS 查询趋势）、MosDNS 概述（`/api/v1/mosdns/trend`，360 秒去重分桶）和 Mihomo 概览（`/api/v1/mihomo/history`，上传/下载/连接数），页面首次打开或刷新即可立即展示完整历史折线。
+- Linux 后台采集改为无阻塞 `/proc/stat` / cgroup delta CPU 采样并复用缓存，避免重复等待与多余的控制器请求；修复 `RateChart` 零值占位交错与 `SparklineChart` 回填未刷新问题。
+- 升级后无需调整配置，内存中的 360 秒历史记录会在服务启动后自动重新积累。
+- macOS 菜单栏 App 继续以未签名 Beta 提供。首次启动请右键选择「打开」，或在「系统设置 → 隐私与安全性」中手动允许。
+
+### English
+
+- Rework frontend rendering with Three.js: replace the wave backdrop with an opaque Early-Z 3D heightfield mesh that preserves wave crispness at higher frame rates, and switch the assistant orb to a zero-GPU idle static poster that wakes a lightweight on-demand Fresnel sphere on hover or interaction.
+- Simplify glass material effects and button shadow transitions, throttle idle Earth globe rendering, split Vite bundles into `three-core` and `three-earth`, and remove the unused `ogl` dependency and duplicate wave worker.
+- Add a continuous 1-second in-memory backend telemetry collector retaining 360 seconds (zero disk writes) for the Dashboard (system CPU/memory, host rates, Mihomo traffic, MosDNS query trend), MosDNS Overview (`/api/v1/mosdns/trend` deduplicated 360s buckets), and Mihomo Overview (`/api/v1/mihomo/history` upload/download/connections sparklines) so charts display full history immediately on open or reload.
+- Switch Linux background CPU sampling to non-blocking `/proc/stat` and cgroup deltas with caching, reuse single Mihomo `/connections` polls across collectors, and fix `RateChart` placeholder interleaving and `SparklineChart` memo dependencies during history hydration.
+- No configuration changes are required; in-memory 360s chart history rebuilds automatically after restart.
+- The macOS menu bar app remains an unsigned beta. On first launch, right-click the app and choose Open, or allow it in System Settings → Privacy & Security.
+
 ## v0.6.7.3 - 2026-12-03
 
 ### 中文
