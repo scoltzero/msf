@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMosdnsTrend, freezeMosdnsTrend, normalizeMosdnsCaches, safePercent } from "./model";
+import { buildMosdnsTrend, freezeMosdnsTrend, normalizeMosdnsCaches, normalizeMosdnsTrendBuckets, safePercent, sliceMosdnsTrendWindow } from "./model";
 import { taskProgressPercent } from "./MosdnsCacheSystemWidget";
 import { runtimeMetricStyle } from "./MosdnsRuntimeWidget";
 import { assertMosdnsActionSuccess, normalizeMosdnsTaskStatus } from "../../data/MosdnsDashboardProvider";
@@ -64,5 +64,28 @@ describe("MosDNS dashboard model", () => {
     expect(runtimeMetricStyle("堆内存使用").text).toContain("purple");
     expect(runtimeMetricStyle("GC 次数").text).toContain("amber");
     expect(runtimeMetricStyle("文件描述符").text).toContain("cyan");
+  });
+
+  it("normalizes backend mosdns trend buckets and slices 300s/60s/10s windows", () => {
+    const base = 1_700_000_000;
+    const payload = {
+      data: {
+        buckets: Array.from({ length: 360 }, (_, index) => ({
+          timestamp: (base + index) * 1000,
+          queries: index + 1,
+          duration_ms: index * 0.5,
+        })),
+      },
+    };
+    const normalized = normalizeMosdnsTrendBuckets(payload);
+    expect(normalized).toHaveLength(360);
+    expect(sliceMosdnsTrendWindow(normalized, 300)).toHaveLength(300);
+    expect(sliceMosdnsTrendWindow(normalized, 60)).toHaveLength(60);
+    expect(sliceMosdnsTrendWindow(normalized, 10)).toHaveLength(10);
+    expect(sliceMosdnsTrendWindow(normalized, 10)[0]).toEqual({
+      timestamp: (base + 350) * 1000,
+      queries: 351,
+      durationMs: 175,
+    });
   });
 });

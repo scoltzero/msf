@@ -68,6 +68,7 @@ func (a *App) registerMosDNSRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/mosdns/query-log", a.handleMosDNSQueryLog)
 	mux.HandleFunc("GET /api/v1/mosdns/query-logs", a.handleMosDNSQueryLog)
 	mux.HandleFunc("GET /api/v1/mosdns/query-meta", a.handleMosDNSQueryMeta)
+	mux.HandleFunc("GET /api/v1/mosdns/trend", a.handleMosDNSTrend)
 	mux.HandleFunc("GET /api/v1/mosdns/rule-sets", a.handleMosDNSRuleSets)
 	mux.HandleFunc("POST /api/v1/mosdns/rule-sets", a.handleMosDNSRuleSourceCreate)
 	mux.HandleFunc("GET /api/v1/mosdns/rule-sets/{id}", a.handleMosDNSRuleSourceGet)
@@ -904,6 +905,23 @@ func (a *App) handleMosDNSQueryLog(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleMosDNSQueryMeta(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "data": mosDNSQueryMeta(a.mosDNSQueryDataset(5000))})
+}
+
+func (a *App) handleMosDNSTrend(w http.ResponseWriter, r *http.Request) {
+	seconds := clampTelemetrySeconds(queryInt(r, "seconds", telemetryHistoryRetentionSeconds))
+	now := time.Now()
+	if a.telemetry.mosdnsPollStale(now, 800*time.Millisecond) {
+		a.sampleMosDNSTrend(now)
+	}
+	buckets, windowQueries, currentDurationMs := a.telemetry.mosdnsTrendBuckets(now, seconds)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"success": true,
+		"data": map[string]any{
+			"buckets":             buckets,
+			"window_queries":      windowQueries,
+			"current_duration_ms": currentDurationMs,
+		},
+	})
 }
 
 func (a *App) handleMosDNSRuleSets(w http.ResponseWriter, r *http.Request) {

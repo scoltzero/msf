@@ -1,4 +1,4 @@
-import { apiList, formatBytes, formatPercent } from "@/lib/api";
+import { apiData, apiList, formatBytes, formatPercent } from "@/lib/api";
 import { timestampMs } from "@/components/charts/timeSeries";
 
 export type MosdnsWidgetSize = "xs" | "s" | "m" | "l";
@@ -19,6 +19,30 @@ export function safePercent(value: unknown, numerator = 0, denominator = 0) {
 }
 
 export interface MosdnsTrendBucket { timestamp: number; queries: number; durationMs: number }
+export function normalizeMosdnsTrendBuckets(payload: unknown): MosdnsTrendBucket[] {
+  const data = apiData<Record<string, any>>(payload, payload as Record<string, any>) || {};
+  const source = Array.isArray(payload) ? payload : apiList<any>(data, ["buckets", "items", "data"]);
+  const byTimestamp = new Map<number, MosdnsTrendBucket>();
+  for (const item of source) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const timestamp = timestampMs(row.timestamp ?? row.time);
+    if (!timestamp) continue;
+    byTimestamp.set(timestamp, {
+      timestamp,
+      queries: Math.max(0, Math.round(finiteNumber(row.queries ?? row.count))),
+      durationMs: Math.max(0, finiteNumber(row.duration_ms ?? row.durationMs)),
+    });
+  }
+  return Array.from(byTimestamp.values()).sort((left, right) => left.timestamp - right.timestamp);
+}
+export function sliceMosdnsTrendWindow(buckets: MosdnsTrendBucket[], windowSeconds: number): MosdnsTrendBucket[] {
+  if (!buckets.length) return [];
+  const count = Math.max(10, Math.round(windowSeconds));
+  const latest = buckets[buckets.length - 1].timestamp;
+  const start = latest - (count - 1) * 1000;
+  return buckets.filter((bucket) => bucket.timestamp >= start && bucket.timestamp <= latest);
+}
 export function freezeMosdnsTrend(previous: MosdnsTrendBucket[] | undefined, incoming: MosdnsTrendBucket[]) {
   if (!previous?.length || !incoming.length) return incoming;
   const first = incoming[0].timestamp;

@@ -13,9 +13,11 @@ import {
 import {
   MihomoDashboardDataContext,
   mergeMihomoTrafficHistory,
+  mergeMihomoTrafficHistoryPoints,
   normalizeMihomoConnections,
   normalizeMihomoProviderTraffic,
   normalizeMihomoRuleHits,
+  normalizeMihomoTrafficHistory,
   unwrapMihomoData,
   type MihomoConnection,
   type MihomoDashboardData,
@@ -187,6 +189,21 @@ export function MihomoDashboardProvider({ children, enabledScopes, connectionHis
     });
   }, []);
 
+  const refreshTrafficHistory = useCallback(async () => {
+    try {
+      const payload = await api("/api/v1/mihomo/history");
+      const incoming = normalizeMihomoTrafficHistory(payload);
+      if (!incoming.length || !mounted.current) return;
+      setSnapshot((current) => {
+        const trafficHistory = mergeMihomoTrafficHistoryPoints(incoming, current.trafficHistory);
+        sharedTrafficHistory = trafficHistory;
+        return { ...current, trafficHistory };
+      });
+    } catch {
+      // Keep live traffic stream / overview polling active if history hydrate fails.
+    }
+  }, []);
+
   const load = useCallback(async (key: string, path: string, apply: (payload: unknown) => void | Promise<void>) => {
     if (requests.current.has(key)) return;
     const controller = new AbortController();
@@ -323,8 +340,13 @@ export function MihomoDashboardProvider({ children, enabledScopes, connectionHis
       setSnapshot((current) => current.trafficConnected ? { ...current, trafficConnected: false } : current);
       return;
     }
+    void refreshTrafficHistory();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void refreshTrafficHistory();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    return startMihomoTrafficStream({
+    const stopStream = startMihomoTrafficStream({
       token: getToken,
       url: (token) => `${protocol}//${window.location.host}/api/v1/mihomo/controller/traffic?token=${encodeURIComponent(token)}`,
       createSocket: (url) => new WebSocket(url),
@@ -339,7 +361,11 @@ export function MihomoDashboardProvider({ children, enabledScopes, connectionHis
       },
       onClose: () => { if (mounted.current) setSnapshot((current) => ({ ...current, trafficConnected: false })); },
     });
-  }, [appendTraffic, enabled]);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      stopStream();
+    };
+  }, [appendTraffic, enabled, refreshTrafficHistory]);
 
   const value = useMemo<MihomoDashboardData>(() => ({ ...snapshot, refresh, clearConnectionHistory, applyConnectionRetention }), [applyConnectionRetention, clearConnectionHistory, refresh, snapshot]);
   return <MihomoDashboardDataContext.Provider value={value}>{children}</MihomoDashboardDataContext.Provider>;

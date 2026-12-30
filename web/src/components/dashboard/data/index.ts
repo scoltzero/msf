@@ -26,9 +26,11 @@ export { MihomoDashboardProvider, mihomoDashboardScopesForWidgetTypes } from "./
 export type { MihomoDashboardScope } from "./MihomoDashboardProvider";
 export {
   mergeMihomoTrafficHistory,
+  mergeMihomoTrafficHistoryPoints,
   normalizeMihomoConnections,
   normalizeMihomoProviderTraffic,
   normalizeMihomoRuleHits,
+  normalizeMihomoTrafficHistory,
   unwrapMihomoData,
   useMihomoDashboardData,
 } from "./useMihomoDashboardData";

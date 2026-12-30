@@ -652,4 +652,7 @@ func (a *App) clearFactoryResetCaches() {
 	a.mihomoTrafficTotalsMu.Lock()
 	a.mihomoTrafficTotalsLast = mihomoTrafficTotalsSample{}
 	a.mihomoTrafficTotalsMu.Unlock()
+	if a.telemetry != nil {
+		a.telemetry.reset()
+	}
 }

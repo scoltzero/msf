@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { timestampMs } from "@/components/charts/timeSeries";
 import type { ClosedConnectionRecord } from "@/components/mihomo/overview/connectionHistory";
 
 export type MihomoTrafficPoint = {
@@ -141,11 +142,48 @@ export function normalizeMihomoRuleHits(payload: unknown): MihomoRuleHit[] {
   }).sort((left, right) => right.hits - left.hits).slice(0, 100);
 }
 
-export function mergeMihomoTrafficHistory(previous: MihomoTrafficPoint[], point: MihomoTrafficPoint, retentionMs = 360_000) {
-  const map = new Map(previous.map((sample) => [sample.timestamp, sample]));
-  map.set(point.timestamp, point);
-  const cutoff = point.timestamp - retentionMs;
+export function normalizeMihomoTrafficHistory(payload: unknown): MihomoTrafficPoint[] {
+  const source = Array.isArray(payload)
+    ? payload
+    : (() => {
+        const obj = objectValue(payload);
+        return arrayValue(obj.data ?? obj.history ?? obj.items);
+      })();
+  const byTimestamp = new Map<number, MihomoTrafficPoint>();
+  for (const item of source) {
+    const row = objectValue(item);
+    const timestamp = timestampMs(row.timestamp ?? row.time);
+    if (!timestamp) continue;
+    byTimestamp.set(timestamp, {
+      timestamp,
+      downloadSpeed: numberValue(row.download_speed ?? row.downloadSpeed ?? row.down),
+      uploadSpeed: numberValue(row.upload_speed ?? row.uploadSpeed ?? row.up),
+      connections: Math.max(0, Math.round(numberValue(row.connections ?? row.active_connections ?? row.activeConnections))),
+    });
+  }
+  return Array.from(byTimestamp.values()).sort((a, b) => a.timestamp - b.timestamp);
+}
+
+export function mergeMihomoTrafficHistoryPoints(
+  previous: MihomoTrafficPoint[],
+  incoming: MihomoTrafficPoint[],
+  retentionMs = 360_000,
+) {
+  const map = new Map<number, MihomoTrafficPoint>();
+  for (const sample of previous) {
+    if (sample.timestamp > 0) map.set(sample.timestamp, sample);
+  }
+  for (const sample of incoming) {
+    if (sample.timestamp > 0) map.set(sample.timestamp, sample);
+  }
+  if (!map.size) return [];
+  const newest = Math.max(...map.keys());
+  const cutoff = newest - retentionMs;
   return Array.from(map.values()).filter((sample) => sample.timestamp >= cutoff).sort((a, b) => a.timestamp - b.timestamp);
+}
+
+export function mergeMihomoTrafficHistory(previous: MihomoTrafficPoint[], point: MihomoTrafficPoint, retentionMs = 360_000) {
+  return mergeMihomoTrafficHistoryPoints(previous, [point], retentionMs);
 }
 
 export function useMihomoDashboardData() {

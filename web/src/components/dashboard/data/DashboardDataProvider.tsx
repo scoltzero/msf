@@ -79,8 +79,8 @@ export function DashboardDataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshHistory = useCallback(async () => {
-    if (requestsRef.current.history || streamConnectedRef.current) return;
+  const refreshHistory = useCallback(async (force = false) => {
+    if (requestsRef.current.history || (!force && streamConnectedRef.current)) return;
     requestsRef.current.history = true;
     try {
       const payload = await api("/api/v1/monitor/history");
@@ -94,7 +94,7 @@ export function DashboardDataProvider({ children }: { children: ReactNode }) {
   }, [updateHistory]);
 
   const refresh = useCallback(async () => {
-    await Promise.all([refreshCore(), refreshServices(), refreshHistory()]);
+    await Promise.all([refreshCore(), refreshServices(), refreshHistory(true)]);
   }, [refreshCore, refreshHistory, refreshServices]);
 
   const runServiceAction = useCallback(async (serviceKey: string, action: "start" | "stop" | "restart") => {

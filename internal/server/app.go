@@ -54,6 +54,7 @@ type App struct {
 	monitorMu               sync.Mutex
 	monitorNetworkLast      monitorNetworkSample
 	monitorNetworkCache     map[string]any
+	telemetry               *telemetryHistoryStore
 	logSnapshotMu           sync.Mutex
 	logSnapshotEpoch        string
 	logSnapshotRevision     uint64
@@ -128,6 +129,7 @@ func New(opts Options) (*App, error) {
 		Version:               opts.Version,
 		Build:                 opts.Build,
 		DB:                    db,
+		telemetry:             newTelemetryHistoryStore(),
 		operations:            newOperationController(),
 		requestProcessRestart: opts.RequestProcessRestart,
 		assistantCancels:      make(map[string]assistantCancelEntry),
@@ -162,6 +164,7 @@ func New(opts Options) (*App, error) {
 }
 
 func (a *App) Close() {
+	a.stopTelemetryHistoryLoop()
 	if a.DB != nil {
 		_ = a.DB.Close()
 	}

@@ -59,6 +59,7 @@ func (a *App) registerMihomoRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/mihomo/rules-config", a.handleMihomoRulesConfigPut)
 
 	mux.HandleFunc("GET /api/v1/mihomo/traffic", a.handleMihomoTraffic)
+	mux.HandleFunc("GET /api/v1/mihomo/history", a.handleMihomoHistory)
 	mux.HandleFunc("GET /api/v1/mihomo/connections", a.handleMihomoConnections)
 	mux.HandleFunc("DELETE /api/v1/mihomo/connections", a.handleMihomoConnectionsClose)
 	mux.HandleFunc("DELETE /api/v1/mihomo/connections/{id}", a.handleMihomoConnectionClose)
@@ -436,6 +437,15 @@ func (a *App) handleMihomoTraffic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"success": true, "data": a.mihomoTrafficCachedPayload()})
+}
+
+func (a *App) handleMihomoHistory(w http.ResponseWriter, r *http.Request) {
+	seconds := clampTelemetrySeconds(queryInt(r, "seconds", telemetryHistoryRetentionSeconds))
+	points := a.telemetry.mihomoHistoryPoints(seconds)
+	if len(points) == 0 {
+		points = []mihomoHistorySample{a.sampleLiveMihomoHistoryPoint(time.Now())}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "data": points})
 }
 
 func (a *App) handleMihomoConnections(w http.ResponseWriter, r *http.Request) {

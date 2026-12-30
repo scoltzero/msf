@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   Network,
@@ -40,7 +40,8 @@ function DeferredRules() {
   const query = useApiPath<any>("/api/v1/mihomo/rules?page_size=10000", [], 10000);
   return <RuleHitChart payload={apiData(query.data, {})} />;
 }
-import { apiData, formatBytes, formatPercent } from "@/lib/api";
+import { api, apiData, formatBytes, formatPercent } from "@/lib/api";
+import { normalizeMihomoTrafficHistory } from "@/components/dashboard/data/useMihomoDashboardData";
 import { useApiPath } from "@/lib/use-api";
 import { copyText } from "@/lib/clipboard";
 import { ToastStack, useToaster } from "@/components/Toaster";
@@ -79,6 +80,43 @@ const toneClasses: Record<Tone, { icon: string; iconWrap: string; badge: string 
 
 const HISTORY_SECONDS = 60;
 const HISTORY_LIMIT = HISTORY_SECONDS + 2;
+
+export function mergeOverviewHistory<T extends { timestamp: number; init?: boolean }>(
+  existing: T[],
+  incoming: T[],
+  makeZero: (timestamp: number) => T,
+  limit = HISTORY_LIMIT,
+): T[] {
+  const byTimestamp = new Map<number, T>();
+  for (const point of incoming) {
+    if (point.timestamp > 0) byTimestamp.set(point.timestamp, point);
+  }
+  for (const point of existing) {
+    if (!point.init && point.timestamp > 0) byTimestamp.set(point.timestamp, point);
+  }
+  const real = Array.from(byTimestamp.values())
+    .sort((left, right) => left.timestamp - right.timestamp)
+    .slice(-limit);
+  if (!real.length) return existing;
+  if (real.length >= limit) return real;
+  const earliest = real[0].timestamp;
+  const latest = real[real.length - 1].timestamp;
+  const padStart = latest - (limit - 1) * 1000;
+  const pad: T[] = [];
+  for (let ts = padStart; ts < earliest; ts += 1000) {
+    pad.push(makeZero(ts));
+  }
+  const needed = limit - real.length;
+  return [...pad.slice(-needed), ...real];
+}
+
+function makeZeroTrafficPoint(timestamp: number): OverviewTrafficHistoryPoint {
+  return { timestamp, downloadSpeed: 0, uploadSpeed: 0, init: true };
+}
+
+function makeZeroConnectionPoint(timestamp: number): OverviewConnectionHistoryPoint {
+  return { timestamp, connections: 0, init: true };
+}
 
 function makeInitialTrafficHistory(): OverviewTrafficHistoryPoint[] {
   const now = Date.now();
@@ -438,40 +476,81 @@ export default function MihomoOverviewPage() {
     [connectionPayload],
   );
 
+  const hydrateHistory = useCallback(async () => {
+    try {
+      const payload = await api("/api/v1/mihomo/history?seconds=65");
+      const points = normalizeMihomoTrafficHistory(payload);
+      if (!points.length) return;
+      setTrafficHistory((prev) =>
+        mergeOverviewHistory(
+          prev,
+          points.map((point) => ({
+            timestamp: point.timestamp,
+            downloadSpeed: point.downloadSpeed,
+            uploadSpeed: point.uploadSpeed,
+          })),
+          makeZeroTrafficPoint,
+        ),
+      );
+      setConnectionHistory((prev) =>
+        mergeOverviewHistory(
+          prev,
+          points.map((point) => ({
+            timestamp: point.timestamp,
+            connections: point.connections,
+          })),
+          makeZeroConnectionPoint,
+        ),
+      );
+    } catch {
+      // Keep live WebSocket/polling updates active if history hydrate fails.
+    }
+  }, []);
+
+  useEffect(() => {
+    void hydrateHistory();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void hydrateHistory();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [hydrateHistory]);
+
   useEffect(() => {
     if (!trafficStream.sample) return;
-    setTrafficHistory((prev) => [
-      ...prev,
-      {
-        timestamp: trafficStream.sample!.at,
-        downloadSpeed: trafficStream.sample!.downloadSpeed,
-        uploadSpeed: trafficStream.sample!.uploadSpeed,
-      },
-    ].slice(-HISTORY_LIMIT));
+    const sample = trafficStream.sample;
+    setTrafficHistory((prev) =>
+      mergeOverviewHistory(
+        prev,
+        [{ timestamp: sample.at, downloadSpeed: sample.downloadSpeed, uploadSpeed: sample.uploadSpeed }],
+        makeZeroTrafficPoint,
+      ),
+    );
   }, [trafficStream.sample]);
 
   useEffect(() => {
     if (!overview.data) return;
-    setConnectionHistory((prev) => [
-      ...prev,
-      {
-        timestamp: Date.now(),
-        connections: connectionCount,
-      },
-    ].slice(-HISTORY_LIMIT));
+    const timestamp = Date.now();
+    setConnectionHistory((prev) =>
+      mergeOverviewHistory(
+        prev,
+        [{ timestamp, connections: connectionCount }],
+        makeZeroConnectionPoint,
+      ),
+    );
   }, [overview.data, connectionCount]);
 
   useEffect(() => {
     if (trafficStream.connected || trafficStream.sample) return;
     if (!overview.data) return;
-    setTrafficHistory((prev) => [
-      ...prev,
-      {
-        timestamp: Date.now(),
-        downloadSpeed: downloadSpeedValue,
-        uploadSpeed: uploadSpeedValue,
-      },
-    ].slice(-HISTORY_LIMIT));
+    const timestamp = Date.now();
+    setTrafficHistory((prev) =>
+      mergeOverviewHistory(
+        prev,
+        [{ timestamp, downloadSpeed: downloadSpeedValue, uploadSpeed: uploadSpeedValue }],
+        makeZeroTrafficPoint,
+      ),
+    );
   }, [overview.data, overviewDownloadSpeedValue, overviewUploadSpeedValue, trafficStream.connected, trafficStream.sample]);
 
   return (

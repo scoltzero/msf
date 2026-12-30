@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   mergeMihomoTrafficHistory,
+  mergeMihomoTrafficHistoryPoints,
   normalizeMihomoConnections,
   normalizeMihomoProviderTraffic,
   normalizeMihomoRuleHits,
+  normalizeMihomoTrafficHistory,
 } from "@/components/dashboard/data";
+import { mergeOverviewHistory } from "@/app/mihomo/overview/page";
 import { calculateLatencyStats, providerUsage, ruleHitDisplayLimit } from "@/components/dashboard/widgets/mihomo";
 
 describe("Mihomo dashboard shared models", () => {
@@ -49,5 +52,48 @@ describe("Mihomo dashboard shared models", () => {
     ]);
     expect(stats).toEqual({ min: 20, avg: 30, max: 40, successes: 2 });
     expect([ruleHitDisplayLimit("s"), ruleHitDisplayLimit("m"), ruleHitDisplayLimit("l")]).toEqual([10, 16, 24]);
+  });
+
+  it("normalizes backend mihomo traffic history and preserves newer live samples", () => {
+    const hydrated = normalizeMihomoTrafficHistory({
+      data: [
+        { timestamp: 1_700_000_010_000, download_speed: 100, upload_speed: 20, connections: 5 },
+        { timestamp: 1_700_000_009, downloadSpeed: 80, uploadSpeed: 10, active_connections: 3 },
+      ],
+    });
+    expect(hydrated).toEqual([
+      { timestamp: 1_700_000_009_000, downloadSpeed: 80, uploadSpeed: 10, connections: 3 },
+      { timestamp: 1_700_000_010_000, downloadSpeed: 100, uploadSpeed: 20, connections: 5 },
+    ]);
+    const live = [{ timestamp: 1_700_000_010_000, downloadSpeed: 250, uploadSpeed: 40, connections: 7 }];
+    expect(mergeMihomoTrafficHistoryPoints(hydrated, live)).toEqual([
+      hydrated[0],
+      live[0],
+    ]);
+  });
+
+  it("merges overview history without overlapping init zero placeholders", () => {
+    const makeZero = (timestamp: number): { timestamp: number; connections: number; init?: boolean } => ({ timestamp, connections: 0, init: true });
+    const initial = Array.from({ length: 5 }, (_, i) => makeZero(10_000 + i * 1000));
+    const live = mergeOverviewHistory(initial, [{ timestamp: 14_000, connections: 9 }], makeZero, 5);
+    expect(live.filter((p) => !p.init)).toEqual([{ timestamp: 14_000, connections: 9 }]);
+    const hydrated = mergeOverviewHistory(
+      live,
+      [
+        { timestamp: 11_000, connections: 2 },
+        { timestamp: 12_000, connections: 4 },
+        { timestamp: 13_000, connections: 6 },
+        { timestamp: 14_000, connections: 1 },
+      ],
+      makeZero,
+      5,
+    );
+    expect(hydrated).toEqual([
+      { timestamp: 10_000, connections: 0, init: true },
+      { timestamp: 11_000, connections: 2 },
+      { timestamp: 12_000, connections: 4 },
+      { timestamp: 13_000, connections: 6 },
+      { timestamp: 14_000, connections: 9 },
+    ]);
   });
 });

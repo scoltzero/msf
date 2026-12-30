@@ -40,25 +40,12 @@ func (a *App) handleMonitorNetwork(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleMonitorHistory(w http.ResponseWriter, r *http.Request) {
-	mem := readMemInfo()
-	now := time.Now()
-	memUsed := uint64(0)
-	if mem["MemTotal"] >= mem["MemAvailable"] {
-		memUsed = mem["MemTotal"] - mem["MemAvailable"]
+	seconds := clampTelemetrySeconds(queryInt(r, "seconds", telemetryHistoryRetentionSeconds))
+	points := a.telemetry.systemHistoryMaps(seconds)
+	if len(points) == 0 {
+		points = []map[string]any{a.sampleLiveSystemHistoryPoint(time.Now())}
 	}
-	network := a.monitorNetworkSnapshot(now)
-	point := map[string]any{
-		"time":             now.Format(time.RFC3339),
-		"timestamp":        now.Unix(),
-		"cpu_percent":      sampleCPUPercent(),
-		"memory_percent":   percent(memUsed, mem["MemTotal"]),
-		"network":          network,
-		"download_speed":   network["download_speed"],
-		"upload_speed":     network["upload_speed"],
-		"connections":      network["connections"],
-		"connection_count": network["connection_count"],
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"success": true, "data": []any{point}})
+	writeJSON(w, http.StatusOK, map[string]any{"success": true, "data": points})
 }
 
 func (a *App) handleMonitorStats(w http.ResponseWriter, r *http.Request) {

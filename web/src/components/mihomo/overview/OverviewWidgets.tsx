@@ -218,7 +218,7 @@ function SparklineChart({
         },
       }],
     };
-  }, [areaColor, color, latestTimestamp, name, yAxisFloor]);
+  }, [areaColor, color, name, points, yAxisFloor]);
   return <div className="relative h-full w-full overflow-hidden"><ZashboardEChart option={option} defer /></div>;
 }
 

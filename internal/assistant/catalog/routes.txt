@@ -64,6 +64,7 @@ GET /api/v1/mihomo/configs
 GET /api/v1/mihomo/connections
 GET /api/v1/mihomo/controller/{path...}
 GET /api/v1/mihomo/dashboard
+GET /api/v1/mihomo/history
 GET /api/v1/mihomo/logs
 GET /api/v1/mihomo/manual-proxies
 GET /api/v1/mihomo/overview
@@ -143,6 +144,7 @@ GET /api/v1/mosdns/system/routing/scheduler
 GET /api/v1/mosdns/system/routing/status
 GET /api/v1/mosdns/system/switches
 GET /api/v1/mosdns/system/upstream-overrides
+GET /api/v1/mosdns/trend
 GET /api/v1/mosdns/upstream/stats
 GET /api/v1/mosdns/upstreams
 GET /api/v1/mosdns/version

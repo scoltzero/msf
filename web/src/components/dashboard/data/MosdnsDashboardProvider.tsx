@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { api, apiData, apiList } from "@/lib/api";
 import type { CacheDomainRow, CacheStats, CacheSystemData, ResolutionSettings, RunMode, ScheduledTask } from "@/lib/mosdns-system-data";
 import { MosdnsDashboardDataContext, type MosdnsDataScope } from "./useMosdnsDashboardData";
+import { normalizeMosdnsTrendBuckets, type MosdnsTrendBucket } from "../widgets/mosdns/model";
+
+let sharedTrendBuckets: MosdnsTrendBucket[] = [];
 
 type Raw = Record<string, any>;
 const SWITCH = { runMode: "switch3", cache1: "switch4", ipv4: "switch8", ipv6: "switch10", cache2: "switch13" } as const;
@@ -113,6 +116,7 @@ export function MosdnsDashboardProvider({ children }: { children: ReactNode }) {
   const [counts, setCounts] = useState<Record<MosdnsDataScope, number>>({ overview: 0, query: 0, control: 0 });
   const [overview, setOverview] = useState<Raw>({});
   const [queryEntries, setQueryEntries] = useState<any[]>([]);
+  const [trendBuckets, setTrendBuckets] = useState<MosdnsTrendBucket[]>(() => sharedTrendBuckets);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -123,7 +127,7 @@ export function MosdnsDashboardProvider({ children }: { children: ReactNode }) {
   const [cacheDomains, setCacheDomains] = useState<Partial<Record<"realIp" | "fakeIp" | "noV4" | "noV6", CacheDomainRow[]>>>({});
   const [actionSaving, setActionSaving] = useState(false);
   const mounted = useRef(true);
-  const request = useRef({ overview: false, query: false, control: false });
+  const request = useRef({ overview: false, query: false, trend: false, control: false });
 
   useEffect(() => {
     mounted.current = true;
@@ -140,6 +144,22 @@ export function MosdnsDashboardProvider({ children }: { children: ReactNode }) {
     request.current.query = true;
     try { const payload = await api("/api/v1/mosdns/query-log?limit=250"); if (mounted.current) setQueryEntries(apiList(apiData(payload, payload), ["logs", "items", "data"])); } catch (reason) { if (mounted.current) fail(reason, "MosDNS 查询日志加载失败"); } finally { request.current.query = false; }
   }, []);
+  const refreshTrend = useCallback(async () => {
+    if (request.current.trend) return;
+    request.current.trend = true;
+    try {
+      const payload = await api("/api/v1/mosdns/trend");
+      const next = normalizeMosdnsTrendBuckets(payload);
+      if (mounted.current && next.length) {
+        sharedTrendBuckets = next;
+        setTrendBuckets(next);
+      }
+    } catch {
+      // Keep query-log fallback active if trend endpoint fails transiently.
+    } finally {
+      request.current.trend = false;
+    }
+  }, []);
   const refreshControl = useCallback(async () => {
     if (request.current.control) return;
     request.current.control = true;
@@ -152,7 +172,29 @@ export function MosdnsDashboardProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => { if (!counts.overview) return; void refreshOverview(); const timer = window.setInterval(() => void refreshOverview(), 5000); return () => window.clearInterval(timer); }, [counts.overview, refreshOverview]);
-  useEffect(() => { if (!counts.query) return; void refreshQuery(); const timer = window.setInterval(() => void refreshQuery(), 1000); return () => window.clearInterval(timer); }, [counts.query, refreshQuery]);
+  useEffect(() => {
+    if (!counts.query) return;
+    void refreshTrend();
+    void refreshQuery();
+    const trendTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshTrend();
+    }, 1000);
+    const queryTimer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshQuery();
+    }, 5000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void refreshTrend();
+        void refreshQuery();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(trendTimer);
+      window.clearInterval(queryTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [counts.query, refreshQuery, refreshTrend]);
   useEffect(() => { if (!counts.control) return; void refreshControl(); }, [counts.control, refreshControl]);
   const registerScope = useCallback((scope: MosdnsDataScope, delta: 1 | -1) => setCounts((current) => ({ ...current, [scope]: Math.max(0, current[scope] + delta) })), []);
   const postSwitch = (key: string, value: boolean) => api("/api/v1/mosdns/system/switches", { method: "POST", body: JSON.stringify({ key, value, enable: value }) });
@@ -164,6 +206,6 @@ export function MosdnsDashboardProvider({ children }: { children: ReactNode }) {
   const runCacheAction = useCallback(async (action: "start" | "save" | "clear") => { if (actionSaving) return; setError(""); setMessage(""); setActionSaving(true); try { const payload = await api(`/api/v1/mosdns/system/routing/${action}`, { method: "POST" }); assertMosdnsActionSuccess(payload); setError(""); setMessage(action === "start" ? "分流记忆已重建" : action === "save" ? "缓存规则已保存" : "生成规则已清空"); await refreshControl(); } catch (reason) { fail(reason, "缓存操作失败"); } finally { setActionSaving(false); } }, [actionSaving, refreshControl]);
   const clearDNSCache = useCallback(async () => { if (actionSaving) return; setError(""); setMessage(""); setActionSaving(true); try { const payload = await api<Raw>("/api/v1/mosdns/cache/clear", { method: "POST" }); assertMosdnsActionSuccess(payload); setError(""); setMessage(String(payload.message || "DNS 缓存已清空")); await refreshControl(); } catch (reason) { fail(reason, "DNS 缓存清理失败"); } finally { setActionSaving(false); } }, [actionSaving, refreshControl]);
 
-  const value = useMemo(() => ({ overview, queryEntries, loading, error, message, runMode, resolutionSettings, prioritySaving, cacheData, cacheDomains, actionSaving, refreshOverview, refreshControl, changeRunMode, changePriority, toggleCacheStrategy, changeScheduledTask, saveScheduledTask, runCacheAction, clearDNSCache, registerScope }), [overview, queryEntries, loading, error, message, runMode, resolutionSettings, prioritySaving, cacheData, cacheDomains, actionSaving, refreshOverview, refreshControl, changeRunMode, changePriority, toggleCacheStrategy, changeScheduledTask, saveScheduledTask, runCacheAction, clearDNSCache, registerScope]);
+  const value = useMemo(() => ({ overview, queryEntries, trendBuckets, loading, error, message, runMode, resolutionSettings, prioritySaving, cacheData, cacheDomains, actionSaving, refreshOverview, refreshControl, changeRunMode, changePriority, toggleCacheStrategy, changeScheduledTask, saveScheduledTask, runCacheAction, clearDNSCache, registerScope }), [overview, queryEntries, trendBuckets, loading, error, message, runMode, resolutionSettings, prioritySaving, cacheData, cacheDomains, actionSaving, refreshOverview, refreshControl, changeRunMode, changePriority, toggleCacheStrategy, changeScheduledTask, saveScheduledTask, runCacheAction, clearDNSCache, registerScope]);
   return <MosdnsDashboardDataContext.Provider value={value}>{children}</MosdnsDashboardDataContext.Provider>;
 }

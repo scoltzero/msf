@@ -140,7 +140,10 @@ func (a *App) monitorResourceSnapshot() map[string]any {
 	disk := diskUsage(a.DataDir)
 	diskTotal := uint64FromAny(disk["total"])
 	diskUsed := uint64FromAny(disk["used"])
-	cpuPercent := sampleCPUPercent()
+	cpuPercent, ok := a.telemetry.freshCPUPercent(time.Now(), telemetryFreshCPUMaxAge)
+	if !ok {
+		cpuPercent = sampleCPUPercent()
+	}
 	memPercent := percent(memUsed, memTotal)
 	diskPercent := numericAny(disk["percent"])
 	cpuModelName := cpuModel()
@@ -178,6 +181,11 @@ func (a *App) monitorResourceSnapshot() map[string]any {
 const monitorNetworkMinSampleInterval = 750 * time.Millisecond
 
 func (a *App) monitorNetworkSnapshot(now time.Time) map[string]any {
+	connectionCount, mihomoDownloadTotal, mihomoUploadTotal := a.monitorMihomoConnectionSummary()
+	return a.monitorNetworkSnapshotWithMihomo(now, connectionCount, mihomoDownloadTotal, mihomoUploadTotal)
+}
+
+func (a *App) monitorNetworkSnapshotWithMihomo(now time.Time, connectionCount, mihomoDownloadTotal, mihomoUploadTotal float64) map[string]any {
 	interfaces := readNetworkCounters()
 	var rxTotal, txTotal uint64
 	for _, item := range interfaces {
@@ -188,7 +196,6 @@ func (a *App) monitorNetworkSnapshot(now time.Time) map[string]any {
 		txTotal += uint64FromAny(item["tx_bytes"])
 	}
 
-	connectionCount, mihomoDownloadTotal, mihomoUploadTotal := a.monitorMihomoConnectionSummary()
 	payload := map[string]any{
 		"local_ips":             localIPs(),
 		"interfaces":            interfaces,

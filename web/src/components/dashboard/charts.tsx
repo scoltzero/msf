@@ -15,27 +15,28 @@ export type ChartPoint = {
   connections?: unknown;
 };
 
-function initialRatePoints(end: number, windowSeconds: number): ChartPoint[] {
-  const count = Math.max(3, Math.round(windowSeconds) + 2);
-  return Array.from({ length: count }, (_, index) => ({
-    timestamp: end - (count - 1 - index) * 1000,
-    downloadSpeed: 0,
-    uploadSpeed: 0,
-    connections: 0,
-  }));
-}
-
-function mergeRatePoints(placeholders: ChartPoint[], samples: ChartPoint[], latest: number, windowSeconds: number) {
+function buildBufferedRatePoints(samples: ChartPoint[], latest: number, windowSeconds: number): ChartPoint[] {
   const byTimestamp = new Map<number, ChartPoint>();
-  for (const point of [...placeholders, ...samples]) {
+  for (const point of samples) {
     const time = timestampMs(point.timestamp ?? point.time);
     if (time > 0) byTimestamp.set(time, point);
   }
-  const cutoff = latest - (windowSeconds + 2) * 1000;
-  return Array.from(byTimestamp.entries())
-    .filter(([time]) => time >= cutoff)
+  const windowStart = Math.floor((latest - (windowSeconds + 2) * 1000) / 1000) * 1000;
+  const realPoints = Array.from(byTimestamp.entries())
+    .filter(([time]) => time >= windowStart)
     .sort(([left], [right]) => left - right)
     .map(([, point]) => point);
+  if (!realPoints.length) return [];
+  const earliestReal = timestampMs(realPoints[0].timestamp ?? realPoints[0].time);
+  const padEnd = Math.floor((earliestReal - 1) / 1000) * 1000;
+  if (earliestReal <= windowStart + 1000 || padEnd < windowStart) {
+    return realPoints;
+  }
+  const placeholders: ChartPoint[] = [];
+  for (let ts = windowStart; ts <= padEnd; ts += 1000) {
+    placeholders.push({ timestamp: ts, downloadSpeed: 0, uploadSpeed: 0, connections: 0 });
+  }
+  return [...placeholders, ...realPoints];
 }
 
 export const SYSTEM_CHART_COLORS = {
@@ -252,15 +253,8 @@ export function RateChart({
     [connections, downloadSpeed, points, uploadSpeed],
   );
   const latest = latestTimestamp(chartPoints);
-  const placeholderRef = useRef<{ range: number; points: ChartPoint[] }>({
-    range: windowSeconds,
-    points: initialRatePoints(latest, windowSeconds),
-  });
-  if (placeholderRef.current.range !== windowSeconds) {
-    placeholderRef.current = { range: windowSeconds, points: initialRatePoints(latest, windowSeconds) };
-  }
   const bufferedPoints = useMemo(
-    () => mergeRatePoints(placeholderRef.current.points, chartPoints, latest, windowSeconds),
+    () => buildBufferedRatePoints(chartPoints, latest, windowSeconds),
     [chartPoints, latest, windowSeconds],
   );
   const axisEnd = latest - 1000;

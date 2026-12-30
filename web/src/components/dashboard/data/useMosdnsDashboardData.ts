@@ -2,12 +2,14 @@
 
 import { createContext, useContext, useEffect } from "react";
 import type { CacheDomainRow, CacheSystemData, ResolutionSettings, RunMode, ScheduledTask } from "@/lib/mosdns-system-data";
+import type { MosdnsTrendBucket } from "../widgets/mosdns/model";
 
 export type MosdnsDataScope = "overview" | "query" | "control";
 
 export interface MosdnsDashboardData {
   overview: Record<string, any>;
   queryEntries: any[];
+  trendBuckets: MosdnsTrendBucket[];
   loading: boolean;
   error: string;
   message: string;
